@@ -8,6 +8,7 @@ import static javax.tools.StandardLocation.CLASS_OUTPUT;
 import static javax.tools.StandardLocation.CLASS_PATH;
 
 import java.io.BufferedReader;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -48,6 +49,8 @@ public class ResourceFiler {
 		FileObject fileObject = null;
 		try {
 			fileObject = filer.getResource(CLASS_PATH, "", resourceName);
+		} catch (FileNotFoundException e) {
+			// 忽略文件不存在
 		} catch (IOException e) {
 			silentThrex(e, "获取资源文件对象失败：%s", resourceName);
 		}
