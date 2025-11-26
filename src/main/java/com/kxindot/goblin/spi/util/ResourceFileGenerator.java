@@ -33,14 +33,15 @@ public abstract class ResourceFileGenerator<T> {
 	 */
 	public void generate(T data) {
 		String resourceName = getResourceName();
-		FileHandler fileObject = filer.getOrCreate(resourceName);
+		FileHandler oldResource = filer.get(resourceName);
+		FileHandler newResource = filer.create(resourceName);
 		String content = null;
 		try {
-			content = doGenerate(resourceName, data);
+			content = doGenerate(resourceName, oldResource, data);
 		} catch (Exception e) {
 			silentThrex(e, "生成资源文件内容异常：%s", resourceName);
 		}
-		fileObject.write(content);
+		newResource.write(content);
 	}
 	
 	/**
@@ -53,10 +54,11 @@ public abstract class ResourceFileGenerator<T> {
 	/**
 	 * 生成资源文件内容。
 	 * 
-	 * @param data T
 	 * @param resourceName String
+	 * @param resourceHandler FileHandler
+	 * @param data T
 	 * @return String
 	 */
-	protected abstract String doGenerate(String resourceName, T data) throws Exception;
+	protected abstract String doGenerate(String resourceName, FileHandler resourceHandler, T data) throws Exception;
 
 }

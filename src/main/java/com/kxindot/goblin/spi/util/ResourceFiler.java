@@ -1,11 +1,13 @@
 package com.kxindot.goblin.spi.util;
 
+import static com.kxindot.goblin.Objects.isNull;
 import static com.kxindot.goblin.Resources.readString;
 import static com.kxindot.goblin.Resources.writeAndClose;
 import static com.kxindot.goblin.Throws.silentThrex;
 import static javax.tools.StandardLocation.CLASS_OUTPUT;
 import static javax.tools.StandardLocation.CLASS_PATH;
 
+import java.io.BufferedReader;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,40 +39,37 @@ public class ResourceFiler {
 	}
 	
 	/**
-	 * 获取资源文件对象。
+	 * 获取已存在的资源文件对象，若资源文件不存在则返回null。
 	 * 
 	 * @param resourceName String
 	 * @return FileHandler
+	 * @throws IllegalArgumentException - if relativeName is not relative
 	 */
 	public FileHandler get(String resourceName) {
 		FileObject fileObject = null;
 		try {
 			fileObject = filer.getResource(CLASS_PATH, "", resourceName);
+		} catch (FileNotFoundException e) {
+			// 忽略文件不存在
 		} catch (IOException e) {
 			silentThrex(e, "获取资源文件对象失败：%s", resourceName);
 		}
-		return new FileObjectWrapper(fileObject);
+		return isNull(fileObject) ? null : new FileObjectWrapper(fileObject);
 	}
 	
 	/**
-	 * 获取资源文件对象，若资源文件存在，则返回已存在的文件对象；
-	 * 若资源文件不存在，则创建资源文件对象并返回。
+	 * 创建资源文件并返回文件对象。
 	 * 
 	 * @param resourceName String
 	 * @return FileHandler
+	 * @throws IllegalArgumentException - if relativeName is not relative
 	 */
-	public FileHandler getOrCreate(String resourceName) {
+	public FileHandler create(String resourceName) {
 		FileObject fileObject = null;
 		try {
-			fileObject = filer.getResource(CLASS_PATH, "", resourceName);
-		} catch (FileNotFoundException e) {
-			try {
-				fileObject = filer.createResource(CLASS_OUTPUT, "", resourceName);
-			} catch (IOException ex) {
-				silentThrex(e, "创建资源文件失败：%s", resourceName);
-			}
+			fileObject = filer.createResource(CLASS_OUTPUT, "", resourceName);
 		} catch (IOException e) {
-			silentThrex(e, "获取资源文件失败：%s", resourceName);
+			silentThrex(e, "创建资源文件失败：%s", resourceName);
 		}
 		return new FileObjectWrapper(fileObject);
 	}
@@ -146,7 +145,14 @@ public class ResourceFiler {
 
 		@Override
 		public void readLine(Consumer<String> consumer) {
-			
+			try (BufferedReader reader = new BufferedReader(fileObject.openReader(false))) {
+				String line = null;
+				while ((line = reader.readLine()) != null) {
+					consumer.accept(line);
+				}
+			} catch (IOException e) {
+				silentThrex(e, "读取资源文件内容失败");
+			}
 		}
 
 		@Override

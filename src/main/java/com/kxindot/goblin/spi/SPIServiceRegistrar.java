@@ -1,8 +1,12 @@
 package com.kxindot.goblin.spi;
 
+import static com.kxindot.goblin.Objects.EMP;
 import static com.kxindot.goblin.Objects.LF;
+import static com.kxindot.goblin.Objects.isEmpty;
 import static com.kxindot.goblin.Objects.isEqual;
+import static com.kxindot.goblin.Objects.isNotBlank;
 import static com.kxindot.goblin.Objects.isNotEmpty;
+import static com.kxindot.goblin.Objects.isNotNull;
 import static com.kxindot.goblin.Objects.newLinkedHashSet;
 import static com.kxindot.goblin.Objects.requireNotEmpty;
 import static com.kxindot.goblin.Objects.stringFormat;
@@ -11,6 +15,7 @@ import static com.kxindot.goblin.spi.util.TypeUtil.isAnnotationPresent;
 
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.stream.Collectors;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -22,6 +27,7 @@ import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 
 import com.kxindot.goblin.spi.util.AnnotationValueResolver;
+import com.kxindot.goblin.spi.util.FileHandler;
 import com.kxindot.goblin.spi.util.ResourceFileGenerator;
 import com.kxindot.goblin.spi.util.ResourceFiler;
 import com.kxindot.goblin.spi.util.TypeUtil;
@@ -180,12 +186,19 @@ class SPIServiceRegistrar {
 		}
 
 		@Override
-		protected String doGenerate(String resourceName, Set<SPIServiceMetadata> data) throws Exception {
-			StringBuilder builder = new StringBuilder();
-			for (SPIServiceMetadata service : data) {
-				builder.append(service.getName()).append(LF);
+		protected String doGenerate(String resourceName, FileHandler resourceHandler, Set<SPIServiceMetadata> data) throws Exception {
+			Set<String> services = newLinkedHashSet();
+			if (isNotNull(resourceHandler)) {
+				resourceHandler.readLine(line -> {
+					if (isNotBlank(line)) {
+						services.add(line);
+					}
+				});
 			}
-			return builder.toString();
+			for (SPIServiceMetadata service : data) {
+				services.add(service.getName());
+			}
+			return isEmpty(services) ? EMP : services.stream().collect(Collectors.joining(LF));
 		}
 		
 	}
